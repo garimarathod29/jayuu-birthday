@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, LockKeyhole, Gift, ChevronRight, X, RotateCcw, Star, Eye, EyeOff } from 'lucide-react';
+import { Heart, LockKeyhole, Gift, ChevronRight, X, RotateCcw, Star, Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react';
 import { ALL_PHOTOS } from './data/memories';
 
 const wishes = [
@@ -9,8 +9,8 @@ const wishes = [
   { title: 'A promise for every year', text: 'I will keep choosing you, celebrating you, and cheering for every dream you chase.', photo: ALL_PHOTOS[15], stamp: 'GOOD FOR FOREVER' },
 ];
 
-function Button({ children, onClick, secondary = false, type = 'button' }) {
-  return <button type={type} onClick={onClick} className={`action ${secondary ? 'action-secondary' : ''}`}>{children}</button>;
+function Button({ children, onClick, secondary = false, type = 'button', disabled = false }) {
+  return <button type={type} onClick={onClick} disabled={disabled} className={`action ${secondary ? 'action-secondary' : ''}`}>{children}</button>;
 }
 
 function Decor() {
@@ -36,14 +36,21 @@ export default function App() {
   const [error, setError] = useState(false);
   const [opened, setOpened] = useState([]);
   const [letterOpen, setLetterOpen] = useState(false);
-const [photo, setPhoto] = useState(null);
+  const [photo, setPhoto] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page]);
 const unlock = (event) => {
     event.preventDefault();
     if (password.trim() === '2911') { sessionStorage.setItem('jayesh-unlocked', 'yes'); setError(false); setPage(1); }
     else { setError(true); window.setTimeout(() => setError(false), 700); }
   };
   const reset = () => { sessionStorage.removeItem('jayesh-unlocked'); setPage(0); setPassword(''); setOpened([]); setLetterOpen(false); };
-  const advance = () => setPage(p => Math.min(4, p + 1));
+  const advance = () => {
+    if (page === 1 && opened.length < wishes.length) return;
+    setPage(p => Math.min(4, p + 1));
+  };
   const pages = [
     <main className="welcome-screen" key="lock" aria-label="Birthday surprise password screen">
 
@@ -192,16 +199,13 @@ const unlock = (event) => {
           <label className="password-field">
             <LockKeyhole size={18}/>
             <input
-              type={showPassword ? 'text' : 'password'}
+              type="text"
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter your secret password..."
               aria-label="Password"
               autoComplete="off"
             />
-            <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
-              {showPassword ? <Eye size={19}/> : <EyeOff size={19}/>}
-            </button>
           </label>
           {error && <p className="error-message">That little key didn't fit. Try again, birthday boy ♡</p>}
           <Button type="submit">Open Your Birthday Diary <span>💌</span></Button>
@@ -214,11 +218,11 @@ const unlock = (event) => {
         <span className="ws-gem-card" aria-hidden="true">💎</span>
       </motion.div>
     </main>,
-    <main className="page-wrap" key="welcome"><Heading eyebrow="Chapter one · made with love" title="Happy Birthday, Jayesh!">I made three little keepsakes just for you. Pick one and unwrap a piece of our story.</Heading><div className="gift-grid">{wishes.map((gift, i) => <motion.button className={`gift-card keepsake-card keepsake-${i + 1} ${opened.includes(i) ? 'is-open' : ''}`} key={gift.title} onClick={() => setOpened(a => a.includes(i) ? a : [...a, i])} whileHover={{ y: -7, rotate: opened.includes(i) ? 0 : (i === 1 ? 1.5 : -1.5) }}><span className="gift-number">0{i + 1}</span>{opened.includes(i) ? <span className="keepsake-reveal"><span className="gift-stamp">{gift.stamp}</span><img src={gift.photo.src} alt={gift.photo.caption}/><b>{gift.title}</b><p>{gift.text}</p><span className="gift-hint">saved in my heart ♡</span></span> : <span className="gift-closed"><span className="gift-icon"><Gift size={35}/><i/></span><b>{['A memory from us', 'A note for your pocket', 'A promise to keep'][i]}</b><p>Sealed with love, just for you</p><span className="gift-hint">Pull the ribbon to open ↗</span></span>}</motion.button>)}</div><div className="center"><Button onClick={advance}>Next surprise <ChevronRight size={17}/></Button></div></main>,
+    <main className="page-wrap gifts-page" key="welcome"><Heading eyebrow="Chapter one · made with love" title="Happy Birthday, Jayesh!">I made three little keepsakes just for you. Open all three to unlock the next chapter.</Heading><div className="gift-grid">{wishes.map((gift, i) => <motion.button className={`gift-card keepsake-card keepsake-${i + 1} ${opened.includes(i) ? 'is-open' : ''}`} key={gift.title} onClick={() => setOpened(a => a.includes(i) ? a : [...a, i])} whileHover={{ y: -7, rotate: opened.includes(i) ? 0 : (i === 1 ? 1.5 : -1.5) }}><span className="gift-number">0{i + 1}</span>{opened.includes(i) ? <span className="keepsake-reveal"><span className="gift-stamp">{gift.stamp}</span><img src={gift.photo.src} alt={gift.photo.caption}/><b>{gift.title}</b><p>{gift.text}</p><span className="gift-hint">saved in my heart ♡</span></span> : <span className="gift-closed"><span className="gift-icon"><Gift size={35}/><i/></span><b>{['A memory from us', 'A note for your pocket', 'A promise to keep'][i]}</b><p>Sealed with love, just for you</p><span className="gift-hint">Pull the ribbon to open ↗</span></span>}</motion.button>)}</div><div className="center"><Button onClick={advance} disabled={opened.length < wishes.length}>Next surprise <ChevronRight size={17}/></Button></div></main>,
     <main className="page-wrap page-wide" key="memories"><Heading eyebrow="Chapter two · our story" title="Some Memories, Forever Special">Little snapshots of a love that feels like home. Tap any photo to see it up close.</Heading><PhotoWall onOpen={setPhoto}/><div className="center"><Button onClick={advance}>Keep going <ChevronRight size={17}/></Button></div></main>,
     <main className="page-wrap" key="letter"><Heading eyebrow="Chapter three · from my heart" title="A Letter From My Heart">There are a few things I always want you to know.</Heading><div className="letter-stage"><motion.button className={`envelope ${letterOpen ? 'envelope-open' : ''}`} onClick={() => setLetterOpen(true)} whileHover={{ scale: 1.025 }} aria-label="Open birthday letter"><div className="letter-paper"><span>My dearest Jayesh,</span><p>Happy birthday to the person who makes my world softer, brighter, and so much more fun. Thank you for every laugh, every little kindness, and every memory we keep making.</p><p>I hope this new year brings you the same joy you bring to everyone around you. I am always in your corner, cheering for you and loving you exactly as you are.</p><span className="signature">Forever yours ♡</span></div><div className="envelope-back"/><div className="envelope-front"><span>{letterOpen ? 'With all my love' : 'Tap to open your letter ♡'}</span></div><span className="envelope-seal"><Heart size={20} fill="currentColor"/></span></motion.button></div>{!letterOpen && <p className="center subtle">A little letter, sealed just for you</p>}<div className="center"><Button onClick={advance}>One more surprise <ChevronRight size={17}/></Button></div></main>,
 <main className="page-wrap final-page" key="final"><div className="final-orbit"><span>♡</span><span>✦</span><span>♡</span></div><Heading eyebrow="Chapter five · always and forever" title="You Are My Favourite Person, Jayesh!">You make life sweeter just by being in it.</Heading><div className="final-note"><Heart size={28} fill="currentColor"/><p>Forever grateful to have you in my life. I hope you always remember how loved, admired, and deeply celebrated you are—today and every day.</p><span>Happy birthday, my favourite person ♡</span></div><div className="center"><Button onClick={reset}><RotateCcw size={16}/> Replay surprise</Button></div></main>,
   ];
 
-  return <div className="app-shell"><Decor/>{page > 0 && <div className="progress-track"><div style={{ width: `${page / 4 * 100}%` }}/></div>}{page > 0 && <div className="page-count">{page} <span>/ 4</span></div>}<AnimatePresence mode="wait"><motion.div key={page} className="page-frame" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: .32 }}>{pages[page]}</motion.div></AnimatePresence><AnimatePresence>{photo && <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)}><button className="lightbox-close" onClick={() => setPhoto(null)} aria-label="Close"><X/></button><motion.figure initial={{ scale: .92 }} animate={{ scale: 1 }} onClick={e => e.stopPropagation()}><img src={photo.src} alt={photo.caption}/><figcaption>{photo.caption}</figcaption></motion.figure></motion.div>}</AnimatePresence><div className="ambient-mark"><Star size={12} fill="currentColor"/> made with love <Heart size={12} fill="currentColor"/></div></div>;
+  return <div className={`app-shell${page > 0 ? ' has-dock' : ''}${page === 1 ? ' gifts-screen' : ''}`}><Decor/>{page > 0 && <div className="progress-track"><div style={{ width: `${page / 4 * 100}%` }}/></div>}{page > 0 && <div className="page-count">{page} <span>/ 4</span></div>}<AnimatePresence mode="wait"><motion.div key={page} className="page-frame" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: .32 }}>{pages[page]}</motion.div></AnimatePresence>{page > 0 && <nav className="mobile-dock" aria-label="Next chapter">{page < 4 ? <button className="dock-button dock-next" onClick={advance} disabled={page === 1 && opened.length < wishes.length} aria-label="Next chapter"><ArrowRight size={21}/></button> : <button className="dock-button dock-next" onClick={reset} aria-label="Replay surprise"><RotateCcw size={19}/></button>}</nav>}<AnimatePresence>{photo && <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)}><button className="lightbox-close" onClick={() => setPhoto(null)} aria-label="Close"><X/></button><motion.figure initial={{ scale: .92 }} animate={{ scale: 1 }} onClick={e => e.stopPropagation()}><img src={photo.src} alt={photo.caption}/><figcaption>{photo.caption}</figcaption></motion.figure></motion.div>}</AnimatePresence><div className="ambient-mark"><Star size={12} fill="currentColor"/> made with love <Heart size={12} fill="currentColor"/></div></div>;
 }
